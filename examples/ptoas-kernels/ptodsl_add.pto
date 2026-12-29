@@ -1,0 +1,26 @@
+module attributes {pto.target_arch = "a5"} {
+  module attributes {pto.backend = "vpto", pto.kernel_kind = #pto.kernel_kind<vector>, pto.target_arch = "a5"} {
+    func.func @TADD_f32_32x32(%arg0: !pto.ptr<f32, gm>, %arg1: !pto.ptr<f32, gm>, %arg2: !pto.ptr<f32, gm>) attributes {pto.entry, pto.kernel_kind = #pto.kernel_kind<vector>} {
+      %0 = pto.constant 0 : index
+      %1 = pto.constant 1 : index
+      %2 = pto.constant 32 : index
+      %3 = pto.constant 32 : index
+      %4 = pto.constant 1024 : index
+      %5 = pto.make_tensor_view %arg0, shape = [%1, %1, %1, %2, %3], strides = [%4, %4, %4, %3, %1] : !pto.tensor_view<1x1x1x32x32xf32>
+      %6 = pto.make_tensor_view %arg1, shape = [%1, %1, %1, %2, %3], strides = [%4, %4, %4, %3, %1] : !pto.tensor_view<1x1x1x32x32xf32>
+      %7 = pto.make_tensor_view %arg2, shape = [%1, %1, %1, %2, %3], strides = [%4, %4, %4, %3, %1] : !pto.tensor_view<1x1x1x32x32xf32>
+      %8 = pto.partition_view %5, offsets = [%0, %0, %0, %0, %0], sizes = [%1, %1, %1, %2, %3] : !pto.tensor_view<1x1x1x32x32xf32> -> !pto.partition_tensor_view<1x1x1x32x32xf32>
+      %9 = pto.partition_view %6, offsets = [%0, %0, %0, %0, %0], sizes = [%1, %1, %1, %2, %3] : !pto.tensor_view<1x1x1x32x32xf32> -> !pto.partition_tensor_view<1x1x1x32x32xf32>
+      %10 = pto.partition_view %7, offsets = [%0, %0, %0, %0, %0], sizes = [%1, %1, %1, %2, %3] : !pto.tensor_view<1x1x1x32x32xf32> -> !pto.partition_tensor_view<1x1x1x32x32xf32>
+      %11 = pto.alloc_tile : !pto.tile_buf<vec, 32x32xf32>
+      %12 = pto.alloc_tile : !pto.tile_buf<vec, 32x32xf32>
+      %13 = pto.alloc_tile : !pto.tile_buf<vec, 32x32xf32>
+      pto.tload ins(%8 : !pto.partition_tensor_view<1x1x1x32x32xf32>) outs(%11 : !pto.tile_buf<vec, 32x32xf32>)
+      pto.tload ins(%9 : !pto.partition_tensor_view<1x1x1x32x32xf32>) outs(%12 : !pto.tile_buf<vec, 32x32xf32>)
+      pto.tadd ins(%11, %12 : !pto.tile_buf<vec, 32x32xf32>, !pto.tile_buf<vec, 32x32xf32>) outs(%13 : !pto.tile_buf<vec, 32x32xf32>)
+      pto.tstore ins(%13 : !pto.tile_buf<vec, 32x32xf32>) outs(%10 : !pto.partition_tensor_view<1x1x1x32x32xf32>)
+      return
+    }
+  }
+}
+
