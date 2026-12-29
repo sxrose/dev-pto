@@ -28,6 +28,20 @@ PTO_SRC="$WS/PTOAS"
 PY="$WS/PTOAS/.venv/bin/python"
 ZLIB_LOCAL_PREFIX="${ZLIB_LOCAL_PREFIX:-$WS/.zlib-local}"
 
+# ccache: mirror PTOAS/quick_install.sh -- use it when present unless the
+# caller preset a launcher (e.g. CI xcache) or opted out with
+# CANN_ENABLE_CCACHE=off/false/0/no (same switch as PTOAS/build.sh).
+ccache_mode="${CANN_ENABLE_CCACHE:-}"
+case "${ccache_mode,,}" in
+  off|false|0|no) ;;
+  *)
+    if command -v ccache >/dev/null 2>&1; then
+      export CMAKE_C_COMPILER_LAUNCHER="${CMAKE_C_COMPILER_LAUNCHER:-ccache}"
+      export CMAKE_CXX_COMPILER_LAUNCHER="${CMAKE_CXX_COMPILER_LAUNCHER:-ccache}"
+    fi
+    ;;
+esac
+
 echo "==> [1/4] Python venv (uv)"
 if [ ! -x "$PY" ]; then
   uv venv --seed --python 3.12 "$PTO_SRC/.venv"
@@ -74,6 +88,8 @@ cmake -G Ninja -S "$LLVM_SRC/llvm" -B "$LLVM_BUILD" \
   "-DCMAKE_CXX_FLAGS=-DBSPUB_NPU_DATA_TYPE -D_GLIBCXX_USE_CXX11_ABI=0" \
   "-DLLVM_LLVMVectorize_LINKER_FLAGS=-L$LLVM_BUILD/lib;-Wl,--no-as-needed;-lLLVMTargetParser;-Wl,--as-needed" \
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DCMAKE_C_COMPILER_LAUNCHER="${CMAKE_C_COMPILER_LAUNCHER:-}" \
+  -DCMAKE_CXX_COMPILER_LAUNCHER="${CMAKE_CXX_COMPILER_LAUNCHER:-}" \
   -DPython3_EXECUTABLE="$PY" -DPython_EXECUTABLE="$PY" \
   -Dpybind11_DIR="$PYBIND_DIR" \
   "${ZLIB_ARGS[@]}"
@@ -93,6 +109,8 @@ PIP_CONFIG=(
   --config-settings="cmake.define.MLIR_DIR=$LLVM_BUILD/lib/cmake/mlir"
   --config-settings="cmake.define.CMAKE_C_COMPILER=clang"
   --config-settings="cmake.define.CMAKE_CXX_COMPILER=clang++"
+  --config-settings="cmake.define.CMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER:-}"
+  --config-settings="cmake.define.CMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER:-}"
   --config-settings="cmake.define.CMAKE_C_FLAGS=-DBSPUB_NPU_DATA_TYPE"
   --config-settings="cmake.define.CMAKE_CXX_FLAGS=$CXX_FLAGS"
 )
@@ -103,6 +121,8 @@ cmake -G Ninja -S "$PTO_SRC" -B "$PTO_SRC/build" \
   -DPTO_ENABLE_PYTHON_BINDING=ON -DBUILD_TESTING=ON \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DCMAKE_C_COMPILER_LAUNCHER="${CMAKE_C_COMPILER_LAUNCHER:-}" \
+  -DCMAKE_CXX_COMPILER_LAUNCHER="${CMAKE_CXX_COMPILER_LAUNCHER:-}" \
   -DCMAKE_C_FLAGS=-DBSPUB_NPU_DATA_TYPE \
   -DCMAKE_CXX_FLAGS="$CXX_FLAGS"
 "$PY" -m pip install --editable "$PTO_SRC" --no-build-isolation \
