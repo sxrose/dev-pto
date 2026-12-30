@@ -1,6 +1,6 @@
 # Building PTOAS and examining IR (no Ascend card needed)
 
-Layout expected in this directory:
+Layout expected in working directory and by `./build-ptoas.sh`:
 
 - `llvm-project/` — LLVM 19 fork, branch `feature-vpto` (provides `SimtEntry` calling conventions PTOAS requires)
 - `PTOAS/` — PTOAS sources
