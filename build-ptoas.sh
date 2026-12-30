@@ -8,9 +8,9 @@ WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$WS"
 
 # --wheel: also build a plain wheel into ./dist (this machine only).
-# --portable-wheel: also build a wheel that runs on other Linux x86_64 hosts
-# (auditwheel-repaired manylinux, bundled LLVM libs, online _core compile
-# for other CPython versions) into ./dist-repaired. See BUILDING-PTOAS.md.
+# --portable-wheel: also build an auditwheel-repaired manylinux wheel into
+# ./dist-repaired (bundled LLVM libs; runs on other Linux x86_64 hosts with
+# glibc >= 2.38 and CPython 3.12, the build interpreter). See BUILDING-PTOAS.md.
 WHEEL_MODE=""
 for arg in "$@"; do
   case "$arg" in
@@ -131,15 +131,14 @@ cmake -G Ninja -S "$PTO_SRC" -B "$PTO_SRC/build" \
 
 if [ -n "$WHEEL_MODE" ]; then
   echo "==> wheel ($WHEEL_MODE) -> $WS/dist"
-  # Separate persistent tree: wheel config (online core compile) must not
-  # clobber the editable build in $PTO_SRC/build (cf. PTOAS/build.sh).
+  # Separate persistent tree: the wheel build must not clobber the editable
+  # build in $PTO_SRC/build (cf. PTOAS/build.sh). No online-core-compile:
+  # build and run environments both use CPython 3.12, so the prebuilt
+  # extensions are always ABI-matching and the fallback is dead weight.
   WHEEL_CONFIG=("${PIP_CONFIG[@]}"
+    --config-settings="cmake.define.PTOAS_ENABLE_ONLINE_CORE_COMPILE=OFF"
     --config-settings="cmake.define.ENABLE_PACKAGE=OFF"
     --config-settings="cmake.define.CANN_3RD_LIB_PATH=$PTO_SRC/third_party")
-  if [ "$WHEEL_MODE" = portable ]; then
-    WHEEL_CONFIG+=(--config-settings=wheel.py-api=cp37
-      --config-settings=cmake.define.PTOAS_ENABLE_ONLINE_CORE_COMPILE=ON)
-  fi
   CMAKE_BUILD_PARALLEL_LEVEL="$JOBS" \
   SKBUILD_BUILD_DIR="$PTO_SRC/build/wheel" \
   LLVM_BUILD_DIR="$LLVM_BUILD" \

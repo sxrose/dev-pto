@@ -141,8 +141,3 @@ ninja -C PTOAS/build check-pto
 - `PTO_ISA_PATH/PTO_ISA_ROOT is not set` — only affects compiling the
   EmitC C++ path with `bisheng` directly; the VPTO device-object path
   above does not need it.
-- Online compile on a non-3.12 interpreter fails with a missing
-  `PTO/Transforms/Passes.h` or `mlir/Dialect/...` header — the wheel was
-  built from a tree without the full-header staging in
-  `PTOAS/tools/ptoas/CMakeLists.txt` (items 3 and 9); rebuild the wheel
-  with `./build-ptoas.sh --portable-wheel`.
