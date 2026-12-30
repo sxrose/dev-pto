@@ -1,31 +1,3 @@
-## Environment setup (run-host) — read this first
-
-CANN ships its own `ptoas` 0.85 (binary in `$ASCEND_HOME_PATH/bin` and
-Python packages in `$ASCEND_HOME_PATH/python/site-packages`), and
-`set_env.sh` prepends that Python dir to `PYTHONPATH` — ahead of the
-venv's site-packages in `sys.path`. Activating the venv fixes `PATH`
-(our `ptoas` binary wins) but **not** imports: `import ptoas`/`ptodsl`
-then silently loads CANN's copies, mixing versions/ABIs in one process.
-Fix the ordering from the shell side, in this exact order:
-
-```bash
-source $ASCEND_HOME_PATH/set_env.sh     # CANN first
-source .venv/bin/activate               # venv second (PATH: ours first)
-SITE=$(python3 -c "import site; print(site.getsitepackages()[0])")
-export PYTHONPATH="$SITE${PYTHONPATH:+:$PYTHONPATH}"   # MUST be after set_env.sh
-```
-
-```bash
-which ptoas                                             # <venv>/bin/ptoas
-ptoas --version                                         # ptoas 0.86 (not 0.85)
-python3 -c "import ptoas, ptodsl; print(ptoas.__file__); print(ptodsl.__file__)"
-                                                      # both under the venv / this repo, never under $ASCEND_HOME_PATH
-```
-
-If the import paths still show CANN, our package is not installed in
-that venv — install it (`pip install ptoas-*.whl`, see
-`BUILDING-PTOAS.md`) and re-check.
-
 # PTOAS kernel examples
 
 One kernel (elementwise `tadd`, f32 32×32: `C = A + B`) written three ways,
