@@ -1,3 +1,4 @@
 - `build-ptoas.sh` - build script
 - `BUILDING-PTOAS.md` - build guide
+- `RUN-SETUP.md` - setup guide for NPU machines
 - `examples/ptoas-kernels` - run examples
