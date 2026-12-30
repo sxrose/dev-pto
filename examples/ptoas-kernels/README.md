@@ -74,25 +74,30 @@ Notes from doing this here:
 - Kernel entry symbol naming: A3 objects export `<name>_mix_aiv` (vector) /
   `<name>_mix_aic` (cube); A5/CANN ≥ 9 exports `<name>.vector` / `.cube`.
 
-## Running on a real card (do this on the target machine)
 
-Prerequisites there: this workspace built (`./build-ptoas.sh`, see
-`BUILDING-PTOAS.md`) or the portable wheel installed, CANN present,
-Ascend card visible to `torch_npu`.
+
+## Running on a NPU
 
 1. **PTODSL end-to-end (simplest, self-contained):**
 
    ```bash
-   python3 02_ptodsl_add.py --run   # compiles, launches on npu:0, checks vs numpy, prints PASS
+   source $HOME/cann/cann/set_env.sh
+   source PTOAS/.venv/bin/activate
+   python3 02_ptodsl_add.py --run                  # $ASCEND_DEVICE_ID or 0
    ```
 
-2. **EmitC C++ → fatobj** needs the `pto-isa` headers:
+   Expected: `PASS TADD_f32_32x32 (npu:<idx>)` after numpy comparison.
+   If it aborts with `free(): invalid pointer`, first check the kernel
+   target matches the card.
+  
+2. **EmitC C++ → fatobj** needs the `pto-isa` headers (not present on the
+   build host used here, so this path is untested here):
 
    ```bash
    git clone https://gitcode.com/cann/pto-isa.git
    export PTO_ISA_PATH=$PWD/pto-isa
-   ptoas add.pto --pto-arch=a3 -o add.o        # bisheng C++ compile + host stub -> fatobj
-   ptoas tmatmulk.pto --pto-arch=a3 -o tmatmul.o
+   ptoas add.pto --pto-arch=a5 -o add.o            # bisheng C++ compile + host stub -> fatobj
+   ptoas tmatmulk.pto --pto-arch=a5 -o tmatmul.o
    ```
 
    The resulting fatobj registers its kernel with the CANN runtime when
@@ -103,3 +108,4 @@ Ascend card visible to `torch_npu`.
 
 3. **Device objects** (`add_device.o` etc.) are for runtimes that do their
    own kernel-entry wrapping/linking, as in path 2's note.
+
